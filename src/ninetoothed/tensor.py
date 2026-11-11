@@ -30,7 +30,7 @@ class Tensor:
         shape=None,
         dtype=None,
         jagged_dim=None,
-        other=None,
+        other=0,
         shape_options=None,
         constexpr=None,
         value=None,

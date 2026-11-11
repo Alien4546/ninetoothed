@@ -1,4 +1,5 @@
 import ast
+import os
 import ctypes
 import pathlib
 import re
@@ -41,6 +42,8 @@ def aot(
         with open(output_path, "w") as f:
             f.write(output_content)
 
+    if os.environ.get("NINETOOTHED_AOT_SKIP_LIBRARY") == "1":
+        return None
     return _generate_launch_func(kernel_name=kernel_name, output_dir=output_dir)
 
 
@@ -305,8 +308,10 @@ def _build_variant(
 
     launch_func_unparsed = unparser.unparse(launch_func)
     launch_func_unparsed_lines = launch_func_unparsed.splitlines()
-    launch_func_unparsed_lines.insert(1, f"{_INDENTATION}cuCtxGetId(NULL, &ctx_id);\n")
-    launch_func_unparsed_lines.insert(1, f"{_INDENTATION}unsigned long long ctx_id;")
+    launch_func_unparsed_lines.insert(1, f"{_INDENTATION}ctx_id = (unsigned long long)(uintptr_t)ctx;\n")
+    launch_func_unparsed_lines.insert(1, f"{_INDENTATION}hipCtxGetCurrent(&ctx);\n")
+    launch_func_unparsed_lines.insert(1, f"{_INDENTATION}hipCtx_t ctx = nullptr;\n")
+    launch_func_unparsed_lines.insert(1, f"{_INDENTATION}unsigned long long ctx_id = 0;")
     launch_func_unparsed = "\n".join(launch_func_unparsed_lines)
     launch_func_unparsed = launch_func_unparsed.replace(
         func.__name__, f"kernels_{variant_suffix}[ctx_id].{kernel_name_with_hash}"
@@ -320,7 +325,8 @@ def _build_variant(
 
     output_contents.pop(c_header_file_name, None)
 
-    kernel_start = c_source_file.find("//")
+    inc_pos = c_source_file.find("#include <hip/hip_runtime.h>")
+    kernel_start = c_source_file.find("\n", inc_pos) + 1 if inc_pos != -1 else c_source_file.find("//")
     kernel_end = len(c_source_file)
     cpp_source_file = (
         c_source_file[:kernel_start]

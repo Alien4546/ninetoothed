@@ -6,6 +6,7 @@ import hashlib
 import inspect
 import itertools
 import math
+import os
 import pathlib
 import subprocess
 import textwrap
@@ -21,8 +22,9 @@ from ninetoothed.symbol import Symbol
 from ninetoothed.tensor import Tensor
 from ninetoothed.torchifier import Torchifier
 
-CACHE_DIR = pathlib.Path.home() / ".ninetoothed"
-CACHE_DIR.mkdir(exist_ok=True)
+_cache_dir = os.getenv("NINETOOTHED_CACHE_DIR")
+CACHE_DIR = pathlib.Path(_cache_dir).expanduser() if _cache_dir else pathlib.Path.home() / ".ninetoothed"
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 class CodeGenerator(ast.NodeTransformer):
@@ -70,6 +72,18 @@ class CodeGenerator(ast.NodeTransformer):
                 )
 
                 func_def.body.insert(0, libdevice_import)
+
+            if inliner.hip_libdevice_used:
+                hip_alias = ast.alias(name="libdevice", asname=inliner.HIP_LIBDEVICE_ALIAS)
+                hip_import = ast.ImportFrom(module="triton.language.extra.hip", names=[hip_alias], level=0)
+                func_def.body.insert(0, hip_import)
+
+            core_import = ast.ImportFrom(
+                module="triton.language",
+                names=[ast.alias(name="core")],
+                level=0,
+            )
+            func_def.body.insert(0, core_import)
 
             return func_def
 
@@ -883,9 +897,11 @@ def cache_source(source):
 
 class _Inliner(ast.NodeTransformer):
     LIBDEVICE_ALIAS = naming.auto_generate("libdevice")
+    HIP_LIBDEVICE_ALIAS = naming.auto_generate("hip_libdevice")
 
     def __init__(self, globals):
         self.libdevice_used = False
+        self.hip_libdevice_used = False
 
         self._globals = globals
 
@@ -900,6 +916,12 @@ class _Inliner(ast.NodeTransformer):
                     if value is libdevice:
                         aliases[name] = self.LIBDEVICE_ALIAS
                         self.libdevice_used = True
+
+                        continue
+
+                    if value.__name__ == "triton.language.extra.hip.libdevice":
+                        aliases[name] = self.HIP_LIBDEVICE_ALIAS
+                        self.hip_libdevice_used = True
 
                         continue
 
@@ -1075,7 +1097,8 @@ class _Inliner(ast.NodeTransformer):
         if func_def is None:
             return None, []
 
-        if inspect.getmodule(func) is libdevice:
+        func_module = inspect.getmodule(func)
+        if func_module is libdevice or (func_module is not None and "libdevice" in func_module.__name__):
             return None, []
 
         param_names = [arg.arg for arg in func_def.args.args]
