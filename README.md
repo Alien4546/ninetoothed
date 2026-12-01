@@ -76,3 +76,8 @@ kernel = ninetoothed.make(arrangement, application, tensors)
 ## License
 
 This project is distributed under the Apache-2.0 license. See the included [LICENSE](LICENSE) file for details.
+
+## MiniMax-H3 finals implementation
+
+The adopted gfx936 attention DSL, LLVM sources and parameter/checksum manifest are
+recorded in [examples/songshan_h3](examples/songshan_h3/README.md).

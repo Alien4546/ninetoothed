@@ -1,0 +1,45 @@
+{
+  "public_runtime_repository": "https://github.com/Alien4546/songshan-h3-final",
+  "public_runtime_commit": "101a7f4261076df09daf5d21de193aa056f52bd9",
+  "compiler_base_commit": "3d1b193060074c1fe50e690ebd88e3be6593fbb3",
+  "target": "gfx936",
+  "dtype": "BF16",
+  "internal_scale_math": "FP32",
+  "host_scale_abi": "FP64",
+  "wave_size": 64,
+  "num_warps": 4,
+  "num_stages": 1,
+  "kernels": {
+    "128": {
+      "head_dim": 128,
+      "block_size_m": 128,
+      "block_size_n": 16,
+      "kernel": "h3_nt_mha_bf16_d128_bm128_bn16_round8",
+      "selected_library_sha256": "b026e10b4b66ee3144a25c3a6f2ec365361f4292674d015d6cad7fece41e62ac",
+      "code_object_source": "d128/compatible.llir"
+    },
+    "64": {
+      "head_dim": 64,
+      "block_size_m": 128,
+      "block_size_n": 32,
+      "kernel": "h3_nt_mha_bf16_d64_bm128_round1",
+      "selected_library_sha256": "f12d4905d538f98477e8bdad5557957622d4108b7e039fa2f36dda47703046b3",
+      "code_object_source": "d64/compatible.llir"
+    }
+  },
+  "files": {
+    "d128/attention_fp32math_dsl.py": "878f9b6c799b5453b5cb6b98d6862b0da02dc02d5863fd881061add30b7dd440",
+    "d128/compatible.llir": "7112b755a8b19269511ddd2b126038f180c7d45283f0e96d792bd6a0bea79c80",
+    "d128/original.llir": "b79e6e502df301cee99cb71e1a17de2abbc2e7eb269693a4ab67c1520884f016",
+    "d128/ninetoothed.h": "b5bfa60eba71e7ae49fa4bfbcdbb0d7d17220c405ec71314fd875f6a765038ee",
+    "d64/attention_fp32math_dsl.py": "878f9b6c799b5453b5cb6b98d6862b0da02dc02d5863fd881061add30b7dd440",
+    "d64/compatible.llir": "9402144a3ddef36c8b02a2c2ef53fa8ac6426e62918db9ccbbe82beb53c5f2c1",
+    "d64/original.llir": "aeb89b5f1b90996090a140a6d8b6082204a3467830f506698bd991f6e5f4de2a",
+    "d64/ninetoothed.h": "b5bfa60eba71e7ae49fa4bfbcdbb0d7d17220c405ec71314fd875f6a765038ee"
+  },
+  "compiler_source_sha256": {
+    "aot.py": "dd62b8f4dbba3db1ac58a846100da38c39e5af0ae1325f7f2ba84ff05634b959",
+    "generation.py": "af87aa14d8ee29ca6c94cc80567d2bba00ca2d82e351b8d92ce6a41e21ed71c8",
+    "tensor.py": "767ba429a485da682e86af15166c706470ddb85c98630d209e8207dfc134236e"
+  }
+}

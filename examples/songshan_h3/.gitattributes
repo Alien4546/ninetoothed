@@ -1,0 +1,5 @@
+d128/** -text
+d64/** -text
+*.json text eol=lf
+*.py text eol=lf
+*.md text eol=lf
